@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'unsafe-inline'; base-uri 'none'"><title>Check your existing key</title><link rel="stylesheet" href="setup.css"><main><h1>Check your existing key</h1><p>Choose Security key and use your YubiKey. Enter its PIN only in the system prompt. This local test creates no passkeys and sends no results anywhere.</p><button id="go">Find my existing passkey</button><p role="status" id="msg">First we’ll check whether the browser can read the existing passkey. Then we can test encryption.</p></main><script>
+const btn=document.querySelector('#go'), msg=document.querySelector('#msg'), random=n=>crypto.getRandomValues(new Uint8Array(n)), salt=random(32), iv=random(12);
+let found, sample;
+btn.onclick=async()=>{
+btn.disabled=true;
+msg.textContent='Follow the system prompt for your security key.';
+try{
+const options={rpId:'foxiom-ana.github.io',challenge:random(32),userVerification:'required',timeout:90000,hints:['security-key']};
+if(found){options.allowCredentials=[{type:'public-key',id:found.rawId,transports:['usb','nfc']}];options.extensions={prf:{eval:{first:salt}}};}
+const c=await navigator.credentials.get({publicKey:options});
+if(c.authenticatorAttachment==='platform')throw Error('Choose the external security key.');
+if(!found){found=c;msg.textContent='Browser received the passkey response. Next, test a sample message with this same key.';btn.textContent='Test encryption';return;}
+if(c.id!==found.id)throw Error('Select the same key.');
+const secret=c.getClientExtensionResults().prf?.results?.first;
+if(!secret){msg.textContent='Passkey response received. No encryption result (PRF) on this device. Try Chrome on a computer with USB-C.';return;}
+const key=await crypto.subtle.importKey('raw',secret,'AES-GCM',false,['encrypt','decrypt']);
+if(!sample){sample=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode('hello'));btn.textContent='Open sample';msg.textContent='Sample encrypted. Use the same key once more to open it.';return;}
+await crypto.subtle.decrypt({name:'AES-GCM',iv},key,sample);msg.textContent='Success! The key opened the encrypted sample on this device.';btn.hidden=true;
+}catch(e){msg.textContent=btn.textContent+' — '+e.name+' '+e.message;}finally{btn.disabled=false;}
+};
+</script></html>
