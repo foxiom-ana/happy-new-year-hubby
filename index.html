@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#314b40">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Your backup key · Setup</title>
+  <link rel="stylesheet" href="setup.css">
+  <script src="setup.js?v=2" defer></script>
+</head>
+<body>
+  <main>
+    <div class="key-mark" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none"><circle cx="28" cy="29" r="16" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="25" r="4" fill="currentColor"/><path d="m40 41 25 25m-9-9 7-7m-16-2 7-7" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></div>
+    <p class="eyebrow">Local browser test</p>
+    <h1>Your backup key</h1>
+    <p class="intro">Check whether your security key can open an encrypted sample message.</p>
+    <ol>
+      <li>Open this page in Chrome on Android or Safari on iPhone and plug <strong>your YubiKey</strong> into the phone’s USB-C port.</li>
+      <li>Choose <strong>Security key</strong> if the browser offers a choice. Enter or set the key’s PIN only in the browser’s security prompt.</li>
+      <li>Touch the gold contact when the key flashes. Then check the same key once more.</li>
+    </ol>
+    <p class="notice">This saves a separate backup registration in this browser. Download the setup file after the check so you can use it later. It does not reset the key or change credentials for other websites. This page sends no registration data to a server.</p>
+    <div class="actions">
+      <button id="register" type="button">Register my backup key</button>
+      <button id="verify" class="secondary" type="button" disabled>Check the registered key</button>
+    </div>
+    <p id="status" role="status" aria-live="polite">Checking browser support…</p>
+    <section id="result" hidden>
+      <h2>Registration details</h2>
+      <dl><dt>Key registration</dt><dd id="registrationState">Not registered</dd><dt>Encryption support</dt><dd id="encryptionState">Not tested</dd></dl>
+      <p>The setup file contains public key information and an encrypted test message. It does not contain the key’s PIN or its private key.</p>
+      <button id="save" type="button" class="secondary">Save the setup file</button>
+      <details><summary>Public setup details</summary><pre id="metadata"></pre></details>
+    </section>
+    <details class="restore"><summary>Check an existing registration on another device</summary><p>Open its saved setup file, then choose “Check the registered key.” This does not create a new credential.</p><label for="import">Setup file</label><input id="import" type="file" accept="application/json,.json"></details>
+    <p class="footnote">To test NFC after saving the file, unplug the key, tap “Check the registered key” again and hold the key against the back of your phone when prompted.</p>
+    <p class="origin">Website: <span id="origin"></span></p>
+  </main>
+</body>
+</html>
