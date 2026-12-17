@@ -1,42 +1,42 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#314b40">
-  <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Your backup key · Setup</title>
-  <link rel="stylesheet" href="setup.css">
-  <script src="setup.js?v=2" defer></script>
-</head>
-<body>
-  <main>
-    <div class="key-mark" aria-hidden="true"><svg viewBox="0 0 80 80" fill="none"><circle cx="28" cy="29" r="16" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="25" r="4" fill="currentColor"/><path d="m40 41 25 25m-9-9 7-7m-16-2 7-7" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></div>
-    <p class="eyebrow">Local browser test</p>
-    <h1>Your backup key</h1>
-    <p class="intro">Check whether your security key can open an encrypted sample message.</p>
-    <ol>
-      <li>Open this page in Chrome on Android or Safari on iPhone and plug <strong>your YubiKey</strong> into the phone’s USB-C port.</li>
-      <li>Choose <strong>Security key</strong> if the browser offers a choice. Enter or set the key’s PIN only in the browser’s security prompt.</li>
-      <li>Touch the gold contact when the key flashes. Then check the same key once more.</li>
-    </ol>
-    <p class="notice">This saves a separate backup registration in this browser. Download the setup file after the check so you can use it later. It does not reset the key or change credentials for other websites. This page sends no registration data to a server.</p>
-    <div class="actions">
-      <button id="register" type="button">Register my backup key</button>
-      <button id="verify" class="secondary" type="button" disabled>Check the registered key</button>
-    </div>
-    <p id="status" role="status" aria-live="polite">Checking browser support…</p>
-    <section id="result" hidden>
-      <h2>Registration details</h2>
-      <dl><dt>Key registration</dt><dd id="registrationState">Not registered</dd><dt>Encryption support</dt><dd id="encryptionState">Not tested</dd></dl>
-      <p>The setup file contains public key information and an encrypted test message. It does not contain the key’s PIN or its private key.</p>
-      <button id="save" type="button" class="secondary">Save the setup file</button>
-      <details><summary>Public setup details</summary><pre id="metadata"></pre></details>
-    </section>
-    <details class="restore"><summary>Check an existing registration on another device</summary><p>Open its saved setup file, then choose “Check the registered key.” This does not create a new credential.</p><label for="import">Setup file</label><input id="import" type="file" accept="application/json,.json"></details>
-    <p class="footnote">To test NFC after saving the file, unplug the key, tap “Check the registered key” again and hold the key against the back of your phone when prompted.</p>
-    <p class="origin">Website: <span id="origin"></span></p>
-  </main>
-</body>
-</html>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=referrer content=no-referrer><meta name=robots content=noindex>
+<title>Happy New Year, hubby!</title><style>body{margin:0;background:#fffaf0;color:#314b40;text-align:center;font:20px/1.5 Georgia}main{margin:32vh auto 0;padding:20px}iframe{position:fixed;inset:0;width:100%;height:100%;border:none;background:#fffaf0}progress{accent-color:#893f47;max-width:80%}</style>
+<main><p id=message>Getting your adventure ready…</p><progress id=meter></progress></main>
+<script>
+const bundles={"game":["game0.bin","game1.bin","game2.bin","game3.bin","game4.bin"],"album":["album0.bin","album1.bin","album2.bin","album3.bin","album4.bin","album5.bin"]},decode=s=>Uint8Array.from(atob(s.replaceAll('-','+').replaceAll('_','/')),x=>x.charCodeAt(0)),sub=crypto.subtle,aes=b=>sub.importKey('raw',b,'AES-GCM',false,['decrypt']);
+const message=document.querySelector('#message'),meter=document.querySelector('#meter');
+let slots,urls=[];
+async function get(path){let r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error('Could not load the gift. Check your connection and try again.');return r}
+async function load(name,key){
+ const parts=[],list=bundles[name],fresh=[];
+ try{
+ for(let i=0;i<list.length;i++){
+ const data=new Uint8Array(await (await get(list[i])).arrayBuffer());
+ parts.push(await sub.decrypt({name:'AES-GCM',iv:data.subarray(0,12),additionalData:new TextEncoder().encode(name+i)},key,data.subarray(12)));
+ if(name==='game')meter.value=(i+1)/list.length;
+ }
+ const blob=new Blob(parts);const n=new Uint8Array(parts[0]).indexOf(10);parts.length=0;
+ let {html,sizes}=JSON.parse(await blob.slice(0,n).text()),offset=n+1;
+ const mime={jpg:'image/jpeg',png:'image/png',svg:'image/svg+xml',mp4:'video/mp4',m4a:'audio/mp4',wav:'audio/wav'};
+ for(const [path,size] of sizes){let u=URL.createObjectURL(blob.slice(offset,offset+size,mime[path.split('.').pop()]));fresh.push(u);html=html.replaceAll(path,u);offset+=size}
+ if(offset!==blob.size)throw Error('Incomplete download. Please try again.');
+ if(name==='album'){urls.forEach(u=>URL.revokeObjectURL(u));urls=fresh}
+ return html
+ }catch(e){fresh.forEach(u=>URL.revokeObjectURL(u));throw e}
+}
+async function unlock(){
+ if(!slots)throw Error('The keys are still being prepared.');
+ const first=decode(slots[0].salt),second=decode(slots[1].salt);
+ const byId=Object.fromEntries(slots.map(s=>[s.id.replaceAll('+','-').replaceAll('/','_').replace(/=+$/,''),{first:decode(s.salt)}]));
+ const c=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rpId:location.hostname,userVerification:'required',hints:['security-key'],allowCredentials:slots.map(s=>({type:'public-key',id:decode(s.id),transports:['usb','nfc']})),extensions:{prf:{evalByCredential:byId}}}});
+ const s=slots.find(s=>s.id===btoa(String.fromCharCode(...new Uint8Array(c.rawId)))),secret=c.getClientExtensionResults().prf?.results?.first;
+ if(!s||!secret)throw Error('Try this key in Chrome on the Razr.');
+ const raw=await sub.decrypt({name:'AES-GCM',iv:decode(s.iv)},await aes(secret),decode(s.box));
+ return load('album',await aes(raw))
+}
+(async()=>{
+ if(!/^#[\w-]{43}$/.test(location.hash)){message.textContent='Scan the QR code in your postcard to begin.';meter.hidden=true;return}
+ let code=location.hash.slice(1);history.replaceState(null,'',location.pathname);
+ slots=(await (await get('album-lock.json')).json()).slots;
+ let frame=document.createElement('iframe');frame.title='Our New Year Adventure';frame.allow='autoplay';frame.srcdoc=await load('game',await aes(decode(code)));document.body.append(frame);document.querySelector('main').hidden=true
+})().catch(()=>{meter.hidden=true;message.textContent='Please check your connection and scan the postcard again.'})
+</script></html>
